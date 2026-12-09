@@ -178,13 +178,13 @@ internal sealed class WindowRow : Panel
 internal sealed class OverlayForm : Form
 {
     readonly bool snow, garland; readonly int count, speed; readonly IntPtr target;
-    readonly System.Windows.Forms.Timer timer = new() { Interval = 35 };
+    readonly System.Windows.Forms.Timer timer = new() { Interval = 28 };
     readonly Random random = new();
     readonly List<PointF> flakes = new();
     public OverlayForm(bool snow, bool garland, int count, int speed, IntPtr target)
     {
         this.snow=snow; this.garland=garland; this.count=count; this.speed=speed; this.target=target;
-        FormBorderStyle=FormBorderStyle.None; ShowInTaskbar=false; TopMost=target==IntPtr.Zero;
+        FormBorderStyle=FormBorderStyle.None; ShowInTaskbar=false; TopMost=target!=IntPtr.Zero;
         BackColor=Color.Magenta; TransparencyKey=Color.Magenta; DoubleBuffered=true;
         var r = target==IntPtr.Zero ? Screen.PrimaryScreen!.Bounds : Native.GetWindowRect(target);
         Bounds=r; if (snow) for(int i=0;i<count;i++) flakes.Add(new PointF(random.Next(Math.Max(1,Width)),random.Next(Math.Max(1,Height))));
@@ -207,12 +207,59 @@ internal sealed class OverlayForm : Form
     }
     protected override void OnPaint(PaintEventArgs e)
     {
-        base.OnPaint(e); e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        if(snow) foreach(var p in flakes) { float d=2.2f+(p.X%2); using var b=new SolidBrush(Color.FromArgb(220,255,255,255)); e.Graphics.FillEllipse(b,p.X,p.Y,d,d); }
-        if(garland) {
-            using var pen=new Pen(Color.FromArgb(180,35,35,45),2); e.Graphics.DrawBezier(pen,0,5,Width*.25f,30,Width*.65f,30,Width,5);
-            Color[] cs={Color.Red,Color.Gold,Color.Lime,Color.DeepSkyBlue,Color.HotPink};
-            for(int x=18;x<Width;x+=34) { int y=7+(int)(20*Math.Sin(x/(double)Math.Max(1,Width)*Math.PI)); using var b=new SolidBrush(cs[(x/34)%cs.Length]); e.Graphics.FillEllipse(b,x-5,y-2,10,13); }
+        base.OnPaint(e);
+        var g = e.Graphics;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighQuality;
+
+        if (snow)
+        {
+            for (int i = 0; i < flakes.Count; i++)
+            {
+                var p = flakes[i];
+                float size = 1.8f + (i % 5) * 0.85f;
+                int alpha = 115 + (i % 5) * 27;
+                using var glow = new SolidBrush(Color.FromArgb(Math.Max(25, alpha / 4), 190, 225, 255));
+                using var core = new SolidBrush(Color.FromArgb(Math.Min(245, alpha), 255, 255, 255));
+                g.FillEllipse(glow, p.X - size * 1.7f, p.Y - size * 1.7f, size * 3.4f, size * 3.4f);
+                g.FillEllipse(core, p.X - size / 2, p.Y - size / 2, size, size);
+                if (i % 4 == 0)
+                {
+                    using var pen = new Pen(Color.FromArgb(alpha / 2, 255, 255, 255), 0.8f);
+                    g.DrawLine(pen, p.X - size * 1.5f, p.Y, p.X + size * 1.5f, p.Y);
+                    g.DrawLine(pen, p.X, p.Y - size * 1.5f, p.X, p.Y + size * 1.5f);
+                }
+            }
+        }
+
+        if (garland)
+        {
+            // Тёмный провод с мягким светлым бликом.
+            using (var wireShadow = new Pen(Color.FromArgb(210, 25, 22, 38), 3.2f))
+                g.DrawBezier(wireShadow, 0, 7, Width * .22f, 42, Width * .72f, 42, Width, 7);
+            using (var wire = new Pen(Color.FromArgb(210, 95, 85, 115), 1.2f))
+                g.DrawBezier(wire, 0, 6, Width * .22f, 41, Width * .72f, 41, Width, 6);
+
+            Color[] colors = { Color.OrangeRed, Color.Gold, Color.Lime, Color.DeepSkyBlue, Color.HotPink, Color.MediumPurple };
+            int phase = Environment.TickCount / 260;
+            int index = 0;
+            for (int x = 20; x < Width - 8; x += 38)
+            {
+                double t = x / (double)Math.Max(1, Width);
+                int y = 7 + (int)(27 * Math.Sin(t * Math.PI));
+                Color c = colors[index % colors.Length];
+                bool bright = ((index + phase) % 7) != 0;
+                int glowAlpha = bright ? 65 : 24;
+                using (var glow = new SolidBrush(Color.FromArgb(glowAlpha, c)))
+                    g.FillEllipse(glow, x - 11, y - 10, 22, 25);
+                using (var socket = new Pen(Color.FromArgb(210, 45, 40, 55), 2))
+                    g.DrawLine(socket, x, y - 5, x, y - 1);
+                using (var bulb = new SolidBrush(Color.FromArgb(bright ? 245 : 115, c)))
+                    g.FillEllipse(bulb, x - 4.5f, y - 1, 9, 13);
+                using (var shine = new SolidBrush(Color.FromArgb(bright ? 210 : 90, Color.White)))
+                    g.FillEllipse(shine, x - 2.5f, y + 1, 2.5f, 3.5f);
+                index++;
+            }
         }
     }
     protected override void Dispose(bool disposing) { if(disposing) timer.Dispose(); base.Dispose(disposing); }
