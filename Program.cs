@@ -80,26 +80,46 @@ internal sealed class MainForm : Form
 
     void BuildUi()
     {
-        var header = new Panel { Dock = DockStyle.Top, Height = 105, Padding = new Padding(22,16,12,8) };
-        var title = new Label { Text = "❄  NOS NARD — SUGROB", Font = new Font("Segoe UI", 19, FontStyle.Bold), AutoSize = true, ForeColor = Color.White, Location = new Point(18,12) };
-        var sub = new Label { Text = "Зимнее оформление рабочего стола и отдельных окон Windows", AutoSize = true, ForeColor = Color.Silver, Location = new Point(20,54) };
-        header.Controls.Add(title); header.Controls.Add(sub); Controls.Add(header);
-        var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(16,7) };
-        var home = new TabPage("Рабочий стол") { BackColor = BackColor, ForeColor = ForeColor };
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = BackColor, Padding = new Padding(0) };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 94));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+
+        var header = new Panel { Dock = DockStyle.Fill, Padding = new Padding(22, 12, 16, 8) };
+        var title = new Label { Text = "❄  NOS NARD — SUGROB", Font = new Font("Segoe UI", 19, FontStyle.Bold), AutoSize = true, ForeColor = Color.White, Location = new Point(18, 8) };
+        var sub = new Label { Text = "Зимнее оформление рабочего стола и окон Windows", AutoSize = true, ForeColor = Color.Silver, Location = new Point(20, 52) };
+        header.Controls.Add(title); header.Controls.Add(sub);
+
+        var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(16, 7) };
+        var home = new TabPage("Рабочий стол") { BackColor = BackColor, ForeColor = ForeColor, AutoScroll = true };
         var p = new FlowLayoutPanel { Dock = DockStyle.Top, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(24), AutoSize = true };
         p.Controls.Add(desktopSnow); p.Controls.Add(desktopGarland);
-        p.Controls.Add(new Label { Text = "Количество снежинок", AutoSize = true, Padding = new Padding(0,18,0,0) }); p.Controls.Add(amount);
-        p.Controls.Add(new Label { Text = "Скорость снегопада", AutoSize = true }); p.Controls.Add(speed);
-        p.Controls.Add(new Label { Text = "Подсказка: настройки отдельных окон находятся во вкладке «Окна».", AutoSize = true, ForeColor = Color.LightGray, Padding = new Padding(0,18,0,0) });
+        p.Controls.Add(new Label { Text = "Количество снежинок", AutoSize = true, Padding = new Padding(0, 18, 0, 0) }); p.Controls.Add(amount);
+        p.Controls.Add(new Label { Text = "Скорость снегопада", AutoSize = true, Padding = new Padding(0, 8, 0, 0) }); p.Controls.Add(speed);
+        var actions = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, Margin = new Padding(0, 18, 0, 0) };
+        var enableAll = new Button { Text = "Включить зимние эффекты", AutoSize = true, BackColor = Color.FromArgb(105, 75, 170), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 5, 8, 5) };
+        enableAll.Click += (_, _) => { desktopSnow.Checked = true; desktopGarland.Checked = true; };
+        actions.Controls.Add(enableAll);
+        p.Controls.Add(actions);
+        p.Controls.Add(new Label { Text = "Настройки сохраняются автоматически. Для снега на отдельных окнах открой вкладку «Окна».", AutoSize = true, MaximumSize = new Size(560, 0), ForeColor = Color.LightGray, Padding = new Padding(0, 16, 0, 0) });
         home.Controls.Add(p);
+
         var windows = new TabPage("Окна") { BackColor = BackColor, ForeColor = ForeColor };
-        var top = new Panel { Dock = DockStyle.Top, Height = 58, Padding = new Padding(18) };
-        top.Controls.Add(new Label { Text = "Выбери эффекты отдельно для каждого открытого окна:", AutoSize = true, ForeColor = Color.White });
-        windows.Controls.Add(windowList); windows.Controls.Add(top);
-        tabs.TabPages.Add(home); tabs.TabPages.Add(windows); Controls.Add(tabs);
-        var footer = new Panel { Dock = DockStyle.Bottom, Height = 42, Padding = new Padding(18,8,8,4) };
-        status.Text = "Работает · настройки сохраняются автоматически";
-        footer.Controls.Add(status); Controls.Add(footer);
+        var winRoot = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Padding = new Padding(8) };
+        winRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        winRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        var instruction = new Label { Text = "Выбери снег или гирлянду для нужных открытых окон:", AutoSize = true, ForeColor = Color.White, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0) };
+        windowList.Dock = DockStyle.Fill;
+        winRoot.Controls.Add(instruction, 0, 0); winRoot.Controls.Add(windowList, 0, 1);
+        windows.Controls.Add(winRoot);
+
+        tabs.TabPages.Add(home); tabs.TabPages.Add(windows);
+        var footer = new Panel { Dock = DockStyle.Fill, Padding = new Padding(18, 8, 8, 4) };
+        status.Text = "● Эффекты готовы · настройки сохраняются";
+        footer.Controls.Add(status);
+
+        root.Controls.Add(header, 0, 0); root.Controls.Add(tabs, 0, 1); root.Controls.Add(footer, 0, 2);
+        Controls.Add(root);
     }
 
     void RefreshWindows()
@@ -131,18 +151,25 @@ internal sealed class MainForm : Form
 
     void ApplyOverlays()
     {
-        foreach (var o in overlays) o.Close();
+        foreach (var o in overlays) { o.Close(); o.Dispose(); }
         overlays.Clear();
-        foreach (var screen in Screen.AllScreens)
+
+        if (settings.DesktopSnow || settings.DesktopGarland)
         {
-            if (settings.DesktopSnow || settings.DesktopGarland)
+            var desktop = new OverlayForm(settings.DesktopSnow, settings.DesktopGarland, amount.Value, speed.Value, IntPtr.Zero);
+            desktop.Bounds = SystemInformation.VirtualScreen;
+            desktop.Show();
+            if (!Native.AttachToDesktop(desktop.Handle, SystemInformation.VirtualScreen))
             {
-                var desktop = new OverlayForm(settings.DesktopSnow, settings.DesktopGarland, amount.Value, speed.Value, IntPtr.Zero);
-                desktop.Bounds = screen.Bounds; desktop.Show(); Native.SendBehindDesktopIcons(desktop.Handle); overlays.Add(desktop);
+                desktop.Close(); desktop.Dispose();
+                status.Text = "Не удалось подключить эффекты к рабочему столу Windows";
             }
+            else overlays.Add(desktop);
         }
+
         foreach (var w in Native.EnumAppWindows())
         {
+            if (w.Handle == Handle) continue;
             bool snow = settings.SnowWindows.Contains(w.Key), garland = settings.GarlandWindows.Contains(w.Key);
             if (!snow && !garland) continue;
             var o = new OverlayForm(snow, garland, amount.Value, speed.Value, w.Handle);
@@ -162,16 +189,27 @@ internal sealed class MainForm : Form
 internal sealed class WindowRow : Panel
 {
     public string Key { get; }
+    readonly Label name;
+    readonly CheckBox snowBox;
+    readonly CheckBox garlandBox;
     public WindowRow(string key, string title, bool snow, bool garland, Action<bool,bool> changed)
     {
-        Key = key; Width = 650; Height = 48; Margin = new Padding(3,3,3,7);
-        BackColor = Color.FromArgb(40,34,61);
-        var name = new Label { Text = title.Length > 64 ? title[..64] + "…" : title, Left = 10, Top = 14, Width = 390, Height = 25, ForeColor = Color.White, AutoEllipsis = true };
-        var s = new CheckBox { Text = "❄ Снег", Left = 410, Top = 12, Width = 90, Checked = snow, ForeColor = Color.White };
-        var g = new CheckBox { Text = "🎄 Гирлянда", Left = 505, Top = 12, Width = 125, Checked = garland, ForeColor = Color.White };
-        s.CheckedChanged += (_,_) => changed(s.Checked,g.Checked);
-        g.CheckedChanged += (_,_) => changed(s.Checked,g.Checked);
-        Controls.Add(name); Controls.Add(s); Controls.Add(g);
+        Key = key; Height = 48; MinimumSize = new Size(400, 48); Margin = new Padding(3, 3, 3, 7);
+        BackColor = Color.FromArgb(40, 34, 61);
+        name = new Label { Text = title, Left = 10, Top = 14, Height = 25, ForeColor = Color.White, AutoEllipsis = true, Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right };
+        snowBox = new CheckBox { Text = "❄ Снег", Top = 12, Width = 90, Checked = snow, ForeColor = Color.White, BackColor = BackColor, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+        garlandBox = new CheckBox { Text = "🎄 Гирлянда", Top = 12, Width = 125, Checked = garland, ForeColor = Color.White, BackColor = BackColor, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+        snowBox.CheckedChanged += (_, _) => changed(snowBox.Checked, garlandBox.Checked);
+        garlandBox.CheckedChanged += (_, _) => changed(snowBox.Checked, garlandBox.Checked);
+        Controls.Add(name); Controls.Add(snowBox); Controls.Add(garlandBox);
+        Resize += (_, _) => LayoutRow();
+        LayoutRow();
+    }
+    void LayoutRow()
+    {
+        garlandBox.Left = Math.Max(Width - 135, 250);
+        snowBox.Left = Math.Max(Width - 235, 150);
+        name.Width = Math.Max(120, snowBox.Left - 22);
     }
 }
 
@@ -184,9 +222,9 @@ internal sealed class OverlayForm : Form
     public OverlayForm(bool snow, bool garland, int count, int speed, IntPtr target)
     {
         this.snow=snow; this.garland=garland; this.count=count; this.speed=speed; this.target=target;
-        FormBorderStyle=FormBorderStyle.None; ShowInTaskbar=false; TopMost=target!=IntPtr.Zero;
+        FormBorderStyle=FormBorderStyle.None; ShowInTaskbar=false; TopMost=target!=IntPtr.Zero; StartPosition=FormStartPosition.Manual;
         BackColor=Color.Magenta; TransparencyKey=Color.Magenta; DoubleBuffered=true;
-        var r = target==IntPtr.Zero ? Screen.PrimaryScreen!.Bounds : Native.GetWindowRect(target);
+        var r = target==IntPtr.Zero ? SystemInformation.VirtualScreen : Native.GetWindowRect(target);
         Bounds=r; if (snow) for(int i=0;i<count;i++) flakes.Add(new PointF(random.Next(Math.Max(1,Width)),random.Next(Math.Max(1,Height))));
         timer.Tick += (_,_) => {
             if (target!=IntPtr.Zero) {
@@ -292,24 +330,57 @@ internal static class Native
         },IntPtr.Zero);
         return list;
     }
-    public static void SendBehindDesktopIcons(IntPtr overlay) {
-        const uint WM_SPAWN_WORKER=0x052C;
-        var progman=FindWindow("Progman",null);
-        SendMessageTimeout(progman,WM_SPAWN_WORKER,IntPtr.Zero,IntPtr.Zero,0,1000,out _);
-        IntPtr worker=IntPtr.Zero;
-        EnumWindows((h,_)=> {
-            var view=FindWindowEx(h,IntPtr.Zero,"SHELLDLL_DefView",null);
-            if(view!=IntPtr.Zero) {
-                // WorkerW, следующий за окном с иконками рабочего стола.
-                worker=GetWindow(h, 2 /* GW_HWNDNEXT */);
+    public static bool AttachToDesktop(IntPtr overlay, Rectangle bounds)
+    {
+        const uint WM_SPAWN_WORKER = 0x052C;
+        IntPtr progman = FindWindow("Progman", null);
+        if (progman != IntPtr.Zero)
+            SendMessageTimeout(progman, WM_SPAWN_WORKER, IntPtr.Zero, IntPtr.Zero, 0, 1000, out _);
+
+        IntPtr worker = IntPtr.Zero;
+        EnumWindows((h, _) =>
+        {
+            IntPtr view = FindWindowEx(h, IntPtr.Zero, "SHELLDLL_DefView", null);
+            if (view != IntPtr.Zero)
+            {
+                // Canonical Windows desktop layer located after SHELLDLL_DefView host.
+                worker = FindWindowEx(IntPtr.Zero, h, "WorkerW", null);
                 return false;
             }
             return true;
-        },IntPtr.Zero);
-        if(worker!=IntPtr.Zero) SetParent(overlay,worker);
-        SetWindowPos(overlay,new IntPtr(1),0,0,0,0,0x0001|0x0002|0x0010|0x0040);
+        }, IntPtr.Zero);
+
+        if (worker == IntPtr.Zero) return false;
+        SetParent(overlay, worker);
+
+        long style = GetWindowLongPtr(overlay, -16).ToInt64();
+        style &= ~unchecked((long)0x80000000); // remove WS_POPUP
+        style |= 0x40000000 | 0x10000000;       // WS_CHILD | WS_VISIBLE
+        SetWindowLongPtr(overlay, -16, new IntPtr(style));
+
+        RECT parentRect;
+        GetWindowRect(worker, out parentRect);
+        int x = bounds.Left - parentRect.Left;
+        int y = bounds.Top - parentRect.Top;
+        return SetWindowPos(overlay, IntPtr.Zero, x, y, bounds.Width, bounds.Height,
+            0x0010 | 0x0020 | 0x0040); // NOACTIVATE | FRAMECHANGED | SHOWWINDOW
     }
-    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint command);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
+    static extern IntPtr GetWindowLongPtr64(IntPtr h, int index);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
+    static extern int GetWindowLong32(IntPtr h, int index);
+    static IntPtr GetWindowLongPtr(IntPtr h, int index) =>
+        IntPtr.Size == 8 ? GetWindowLongPtr64(h, index) : new IntPtr(GetWindowLong32(h, index));
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+    static extern IntPtr SetWindowLongPtr64(IntPtr h, int index, IntPtr value);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
+    static extern int SetWindowLong32(IntPtr h, int index, int value);
+    static IntPtr SetWindowLongPtr(IntPtr h, int index, IntPtr value) =>
+        IntPtr.Size == 8 ? SetWindowLongPtr64(h, index, value) : new IntPtr(SetWindowLong32(h, index, value.ToInt32()));
+
     [DllImport("user32.dll")] static extern IntPtr SetParent(IntPtr child, IntPtr parent);
-    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x,int y,int cx,int cy,uint flags);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
 }
