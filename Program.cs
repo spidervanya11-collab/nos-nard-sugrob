@@ -137,7 +137,7 @@ internal sealed class MainForm : Form
         {
             if (settings.DesktopSnow || settings.DesktopGarland)
             {
-                var desktop = new OverlayForm(settings.DesktopSnow, settings.DesktopGarland, amount.Value, speed.Value, null);
+                var desktop = new OverlayForm(settings.DesktopSnow, settings.DesktopGarland, amount.Value, speed.Value, IntPtr.Zero);
                 desktop.Bounds = screen.Bounds; desktop.Show(); Native.SendBehindDesktopIcons(desktop.Handle); overlays.Add(desktop);
             }
         }
