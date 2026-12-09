@@ -299,12 +299,17 @@ internal static class Native
         IntPtr worker=IntPtr.Zero;
         EnumWindows((h,_)=> {
             var view=FindWindowEx(h,IntPtr.Zero,"SHELLDLL_DefView",null);
-            if(view!=IntPtr.Zero) { worker=FindWindowEx(IntPtr.Zero,h,"WorkerW",null); return false; }
+            if(view!=IntPtr.Zero) {
+                // WorkerW, следующий за окном с иконками рабочего стола.
+                worker=GetWindow(h, 2 /* GW_HWNDNEXT */);
+                return false;
+            }
             return true;
         },IntPtr.Zero);
         if(worker!=IntPtr.Zero) SetParent(overlay,worker);
-        SetWindowPos(overlay,new IntPtr(1),0,0,0,0,0x0001|0x0002|0x0010);
+        SetWindowPos(overlay,new IntPtr(1),0,0,0,0,0x0001|0x0002|0x0010|0x0040);
     }
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint command);
     [DllImport("user32.dll")] static extern IntPtr SetParent(IntPtr child, IntPtr parent);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x,int y,int cx,int cy,uint flags);
 }
